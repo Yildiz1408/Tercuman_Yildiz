@@ -7,16 +7,40 @@ import { BrandMark, LangSwitch } from "@/components/HeaderHero";
 import { Icon } from "@/components/Icons";
 import { SectionHead } from "@/components/Sections";
 import { useReveal } from "@/components/useReveal";
+import { MAX_ATTACHMENT_BYTES, isAllowedAttachment } from "@/lib/attachment";
 
 export function Contact({ t }: { t: Messages }) {
   const ref = useReveal();
   const [form, setForm] = useState({ name: "", email: "", phone: "", subject: "", message: "" });
-  const [fileName, setFileName] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
 
   const onChange = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [k]: e.target.value });
+
+  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0] ?? null;
+    if (f && f.size > MAX_ATTACHMENT_BYTES) {
+      e.target.value = "";
+      setFile(null);
+      setErrorMsg(t.contact.form.fileTooLarge);
+      setStatus("error");
+      return;
+    }
+    if (f && !isAllowedAttachment(f.name)) {
+      e.target.value = "";
+      setFile(null);
+      setErrorMsg(t.contact.form.fileType);
+      setStatus("error");
+      return;
+    }
+    setFile(f);
+    if (status === "error") {
+      setStatus("idle");
+      setErrorMsg("");
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,18 +48,14 @@ export function Contact({ t }: { t: Messages }) {
     setStatus("sending");
     setErrorMsg("");
     try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: form.name,
-          email: form.email,
-          phone: form.phone || undefined,
-          subject: form.subject || undefined,
-          message: form.message,
-          attachmentName: fileName || undefined,
-        }),
-      });
+      const body = new FormData();
+      body.append("name", form.name);
+      body.append("email", form.email);
+      if (form.phone) body.append("phone", form.phone);
+      if (form.subject) body.append("subject", form.subject);
+      body.append("message", form.message);
+      if (file) body.append("attachment", file);
+      const res = await fetch("/api/contact", { method: "POST", body });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         setErrorMsg(data.error ?? "Senden fehlgeschlagen.");
@@ -176,14 +196,14 @@ export function Contact({ t }: { t: Messages }) {
                 <label className="file-field">
                   <input
                     type="file"
-                    accept=".pdf,.doc,.docx,image/*"
-                    onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")}
+                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif,.webp,.heic,.heif"
+                    onChange={onFileChange}
                   />
                   <span className="icon">
                     <Icon name="paperclip" size={20} stroke={1.6} />
                   </span>
                   <div className="text">
-                    <div>{fileName || t.contact.form.upload}</div>
+                    <div>{file?.name || t.contact.form.upload}</div>
                     <span className="hint">{t.contact.form.uploadHint}</span>
                   </div>
                   <span style={{ color: "var(--gold)" }}>

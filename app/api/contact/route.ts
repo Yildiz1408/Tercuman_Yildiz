@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { MAX_ATTACHMENT_BYTES, isAllowedAttachment } from "@/lib/attachment";
 
 export const runtime = "nodejs";
 
@@ -23,19 +24,24 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let body: Record<string, unknown>;
+  let body: FormData;
   try {
-    body = await req.json();
+    body = await req.formData();
   } catch {
     return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 400 });
   }
 
-  const name = String(body.name ?? "").trim().slice(0, 200);
-  const email = String(body.email ?? "").trim().slice(0, 320);
-  const phone = String(body.phone ?? "").trim().slice(0, 80);
-  const subject = String(body.subject ?? "").trim().slice(0, 200);
-  const message = String(body.message ?? "").trim();
-  const attachmentName = String(body.attachmentName ?? "").trim().slice(0, 500);
+  const field = (k: string) => {
+    const v = body.get(k);
+    return typeof v === "string" ? v.trim() : "";
+  };
+  const name = field("name").slice(0, 200);
+  const email = field("email").slice(0, 320);
+  const phone = field("phone").slice(0, 80);
+  const subject = field("subject").slice(0, 200);
+  const message = field("message");
+  const upload = body.get("attachment");
+  const file = upload instanceof File && upload.size > 0 ? upload : null;
 
   if (!name || !email || !message) {
     return NextResponse.json(
@@ -52,6 +58,12 @@ export async function POST(req: NextRequest) {
   if (message.length > MAX_MESSAGE) {
     return NextResponse.json({ error: "Nachricht ist zu lang." }, { status: 400 });
   }
+  if (file && file.size > MAX_ATTACHMENT_BYTES) {
+    return NextResponse.json({ error: "Die Datei ist zu groß (max. 4 MB)." }, { status: 413 });
+  }
+  if (file && !isAllowedAttachment(file.name)) {
+    return NextResponse.json({ error: "Dieser Dateityp wird nicht unterstützt." }, { status: 400 });
+  }
 
   const textLines = [
     `Name: ${name}`,
@@ -61,7 +73,7 @@ export async function POST(req: NextRequest) {
     "",
     "Nachricht:",
     message,
-    attachmentName ? `\n\nAnhang (nur Dateiname): ${attachmentName}` : null,
+    file ? `\n\nAnhang: ${file.name}` : null,
   ].filter(Boolean) as string[];
 
   const transporter = nodemailer.createTransport({
@@ -81,6 +93,15 @@ export async function POST(req: NextRequest) {
       replyTo: email,
       subject: subject ? `Kontakt: ${subject}` : `Kontakt: ${name}`,
       text: textLines.join("\n"),
+      attachments: file
+        ? [
+            {
+              filename: file.name.slice(0, 200),
+              content: Buffer.from(await file.arrayBuffer()),
+              contentType: file.type || undefined,
+            },
+          ]
+        : undefined,
     });
   } catch (err) {
     console.error("SMTP error:", err);
