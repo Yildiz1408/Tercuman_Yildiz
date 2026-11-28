@@ -350,12 +350,12 @@ export const I18N = {
         },
         {
           t: 'Diğer Belgeler',
-          items: ['Kimlikler & pasaportlar', 'İkametgah belgesi', 'Ehliyet', 'Onay belgeleri'],
+          items: ['Sigorta belgeleri / hizmet dökümü', 'Kimlikler / pasaportlar', 'İkamet belgesi', 'Ehliyet (TR / D)'],
         },
       ],
       callout: {
-        label: 'Özel & İş Randevuları',
-        text: 'Yukarıdaki liste örnekler içindir, sınırlayıcı değildir: her türlü yaygın belgeyi çeviri ve tasdık ederim. İstenirse randevularda refakat ederim, örneğin Yabancılar Şubesi, Nüfus Müdürlüğü ve Noter.',
+        label: 'Belge çevirisi ve tasdik',
+        text: 'Bu liste genel bir bakış sunar. Diğer belgelerinizin çevirisi ve tasdiki için de iletişime geçebilirsiniz.',
       },
     },
     notes: {
