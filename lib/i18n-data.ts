@@ -329,12 +329,12 @@ export const I18N = {
     },
     translate: {
       eyebrow: 'Neleri Çeviriyorum',
-      title: '<em>Özenle</em> seçilmiş bir özet.',
-      lede: 'Doktor raporundan emeklilik kararına kadar, düzenli olarak destek verilen belgeler ve randevular.',
+      title: 'Tercüme alanları',
+      lede: 'Düzenli olarak tercümanlık ve çeviri yaptığım belge ve randevu türlerine genel bir bakış.',
       cats: [
         {
           t: 'Tıbbi Raporlar',
-          items: ['Doktor ve hastane raporları', 'Göz muayenesi', 'Sağlık raporu', 'İstirahat raporları', 'Diğer raporlar'],
+          items: ['Doktor Raporları / Hastane raporları', 'Göz testi / Doktor raporu', 'Diğer raporlar'],
         },
         {
           t: 'Adli & Noter Belgeleri',
@@ -342,7 +342,7 @@ export const I18N = {
         },
         {
           t: 'Diploma & Sertifikalar',
-          items: ['Okul belgeleri', 'Transkriptler', 'Denklik referans belgeleri', 'Diplomalar ve sertifikalar'],
+          items: ['Okul belgesi', 'Transkriptler', 'Denklik referans belgeleri', 'Diplomalar ve sertifikalar'],
         },
         {
           t: 'Sözleşmeler',
